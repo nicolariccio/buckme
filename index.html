@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="theme-color" content="#f6f5f9">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="buckme">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Buckme</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Quicksand:wght@600;700&family=Rubik:wght@700;800&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: the Buckme app itself, full screen like a native mobile app; on wide screens it sits centered at phone width. Single fixed theme, like the game. */
+:root {
+  --brand: #5a3be0;          /* splash + primary button */
+  --brand-deep: #2c1784;     /* primary button rim, card borders */
+  --title: #5b2fd0;          /* header titles, amounts */
+  --lav: #e4daf3;            /* screen background */
+  --sheet: #f6f5f9;          /* header bar, bottom sheet */
+  --ink: #23212b;            /* body text */
+  --grey: #6d6a76;
+  --font-ui: "Figtree", "Helvetica Neue", Arial, sans-serif;
+  --font-mark: "Quicksand", "Figtree", sans-serif;
+  --font-hud: "Rubik", "Arial Black", sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+button, .bar, .pill, .wordmark { -webkit-user-select: none; user-select: none; }
+html, body { height: 100%; }
+body {
+  font-family: var(--font-ui); color: var(--ink); background: #d9cdee;
+  -webkit-tap-highlight-color: transparent; overscroll-behavior: none; -webkit-font-smoothing: antialiased;
+}
+button { font: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid #ffb648; outline-offset: 2px; }
+
+.screen { position: relative; height: 100%; max-width: 480px; margin: 0 auto; overflow: hidden; background: var(--lav); }
+@media (min-width: 520px) { .screen { box-shadow: 0 0 0 1px rgba(60,30,120,.08), 0 20px 60px rgba(60,30,120,.18); } }
+.view { position: absolute; inset: 0; display: none; flex-direction: column; background-color: var(--lav);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44'%3E%3Ctext x='8' y='30' font-family='Arial' font-weight='700' font-size='26' fill='%23a27fdd' fill-opacity='.13' transform='rotate(-14 22 22)'%3Eb%3C/text%3E%3C/svg%3E"); }
+.view.on { display: flex; }
+
+/* splash */
+#v-splash { background: var(--brand); align-items: center; justify-content: center; gap: 6px; color: #fff; border: 0; width: 100%; }
+#v-splash svg { width: 132px; height: 132px; }
+.wordmark { font: 700 3rem var(--font-mark); letter-spacing: -.01em; }
+
+/* header */
+.bar { height: calc(58px + env(safe-area-inset-top)); padding-top: env(safe-area-inset-top) !important; flex: none; background: var(--sheet); display: flex; align-items: center; padding: 0 14px; border-bottom: 1px solid #ddd6ea; position: relative; }
+.bar h1 { top: env(safe-area-inset-top); bottom: 0; display: grid; place-items: center; position: absolute; left: 0; right: 0; text-align: center; font: 700 1.15rem var(--font-ui); color: var(--title); pointer-events: none; }
+.back { background: none; border: 0; color: var(--title); width: 34px; height: 34px; display: grid; place-items: center; position: relative; z-index: 1; }
+.back svg { width: 20px; height: 20px; }
+.homelink { background: none; border: 0; padding: 0; display: grid; }
+.mini-logo { width: 30px; height: 30px; color: var(--title); }
+.avatars { margin-left: auto; display: flex; }
+.avatars span { width: 30px; height: 30px; border-radius: 50%; border: 2px solid #fff; display: grid; place-items: center; font: 700 .75rem var(--font-ui); color: #fff; }
+.avatars span + span { margin-left: -8px; }
+.av-j { background: linear-gradient(160deg, #8a6a55, #3f3a40); }
+.av-l { background: linear-gradient(160deg, #e889a8, #9a3a6c); }
+
+.scroll { flex: 1; overflow-y: auto; padding: 16px 14px 20px; display: flex; flex-direction: column; gap: 14px; }
+
+/* checking card */
+.bcard { position: relative; overflow: hidden; border-radius: 16px; padding: 14px 14px 12px; color: #fff; border: 0; text-align: left; width: 100%;
+  background: linear-gradient(115deg, #6a33e6 0%, #8a3fe6 45%, #c556e8 85%, #d862e6 100%); min-height: 150px; display: flex; flex-direction: column; }
+.bcard .ghost { position: absolute; left: -26px; top: -18px; width: 210px; height: 210px; color: #ff8ae6; opacity: .45; }
+.bcard .pat { position: absolute; inset: 0; opacity: .35;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30'%3E%3Ctext x='6' y='21' font-family='Arial' font-weight='700' font-size='18' fill='%23ffffff' fill-opacity='.18'%3Eb%3C/text%3E%3C/svg%3E"); }
+.bcard > *:not(.ghost):not(.pat) { position: relative; }
+.bcard .mark { font: 700 1.25rem var(--font-mark); opacity: .78; }
+.bcard .amt { margin-left: auto; margin-top: 4px; font: 800 2.6rem var(--font-ui); letter-spacing: -.02em; font-variant-numeric: tabular-nums; text-shadow: 0 2px 6px rgba(60,0,90,.25); }
+.pill { display: flex; align-items: center; gap: 8px; border: 1.5px solid rgba(255,255,255,.85); border-radius: 999px; padding: 5px 12px; font: 500 1.02rem var(--font-ui); margin-top: auto; }
+.pill svg { width: 20px; height: 16px; flex: none; }
+
+/* savings card */
+.scard { background: #fff; border: 2px solid var(--brand-deep); border-radius: 18px; padding: 10px; display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; color: var(--ink); text-align: center; }
+.scard .art { width: 100%; height: 150px; border-radius: 12px; background: linear-gradient(180deg, #c3c1c8, #a9a7af); display: grid; place-items: center; }
+.scard .art svg { width: 120px; height: 120px; }
+.scard .samt { font: 800 1.5rem var(--font-ui); color: var(--title); font-variant-numeric: tabular-nums; margin-top: 2px; }
+.prog { width: 80%; height: 5px; border-radius: 3px; background: #e6e3ec; overflow: hidden; }
+.prog b { display: block; height: 100%; background: var(--brand); border-radius: 3px; }
+.scard .next { color: var(--grey); font-size: 1rem; }
+.scard .pill { color: var(--ink); border-color: #8d8a96; width: 100%; justify-content: flex-start; font-size: 1.05rem; }
+
+.acard { background: #fff; border: 1.5px solid #cdc6dc; border-radius: 16px; padding: 14px; display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; color: var(--ink); }
+.acard svg { width: 30px; height: 36px; color: var(--title); flex: none; }
+.acard strong { display: block; font-size: 1.02rem; }
+.acard small { color: var(--grey); font-size: .85rem; }
+
+/* sheet + buttons */
+.spacer { flex: 1; }
+.sheet { flex: none; background: var(--sheet); border-radius: 18px 18px 0 0; padding: 10px 16px calc(18px + env(safe-area-inset-bottom)); display: grid; gap: 10px; box-shadow: 0 -4px 16px rgba(60,30,120,.08); }
+.grab { width: 120px; height: 4px; border-radius: 2px; background: #b9b5c2; justify-self: center; margin-bottom: 4px; }
+.btn { border-radius: 12px; padding: 12px; font: 700 1.15rem var(--font-ui); border: 1.5px solid #c8c5cf; background: #f2f1f5; color: var(--ink); }
+.btn.primary { background: var(--brand); color: #fff; border: 2.5px solid var(--brand-deep); }
+.btn:active { transform: translateY(1px); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.toast { min-height: 1.2em; text-align: center; font: 600 .85rem var(--font-ui); color: #b0244f; }
+
+/* amount screen */
+.bigamt { background: rgba(255,255,255,.55); border-radius: 12px; padding: 14px; text-align: center; display: flex; align-items: center; justify-content: center; gap: 2px; }
+.bigamt span, .bigamt input { font: 800 2.6rem var(--font-ui); color: var(--title); font-variant-numeric: tabular-nums; }
+.bigamt input { width: 6.2ch; background: transparent; border: 0; text-align: left; -moz-appearance: textfield; }
+.bigamt input::-webkit-outer-spin-button, .bigamt input::-webkit-inner-spin-button { -webkit-appearance: none; }
+.bigamt input:focus { outline: none; border-bottom: 2px solid var(--title); }
+.accts { background: rgba(255,255,255,.55); border-radius: 12px; padding: 12px 14px; display: grid; gap: 10px; position: relative; }
+.acct { display: grid; grid-template-columns: 40px 1fr; column-gap: 10px; align-items: start; }
+.acct .ic { width: 36px; height: 26px; border-radius: 3px; display: grid; place-items: center; }
+.acct .ic.card { background: linear-gradient(115deg, #7a35e6, #d35ce8); color: #ffb0f0; }
+.acct .ic.save { border: 1.8px solid var(--title); color: var(--title); }
+.acct .ic svg { width: 20px; height: 16px; }
+.acct .ic.card svg { width: 22px; height: 22px; }
+.acct p { font-size: 1.02rem; }
+.acct b { display: block; font-variant-numeric: tabular-nums; }
+.acct small { color: var(--grey); font-size: .95rem; }
+.accts hr { border: 0; border-top: 1.5px solid #cfc8dc; margin: 0 40px 0 0; }
+.swap { position: absolute; right: 12px; top: 50%; margin-top: -24px; width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid #a9a2b8; background: transparent; color: #8a839a; display: grid; place-items: center; }
+.swap svg { width: 14px; height: 14px; }
+.accts .prog { width: 100%; margin-top: 6px; }
+
+/* lists */
+.row { display: flex; align-items: center; gap: 12px; background: rgba(255,255,255,.7); border-radius: 12px; padding: 12px; border: 0; width: 100%; text-align: left; color: var(--ink); }
+.row .who { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 800; flex: none; }
+.row .meta { flex: 1; min-width: 0; }
+.row .meta strong { display: block; }
+.row .meta small { color: var(--grey); }
+.row .val { font-weight: 800; font-variant-numeric: tabular-nums; }
+.val.in { color: #1d8a54; } .val.out { color: var(--ink); }
+.empty { text-align: center; color: var(--grey); padding: 30px 0; }
+
+.note { text-align: center; color: var(--grey); font-size: .72rem; line-height: 1.4; padding: 4px 8px 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .view.on { animation: in .18s ease-out; }
+  @keyframes in { from { opacity: .4; transform: translateX(10px); } to { opacity: 1; transform: none; } }
+  #v-splash.on { animation: none; }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="logo" viewBox="0 0 100 100">
+      <g fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M30 14 H44 V84"/>
+        <path d="M44 56 A24 24 0 1 1 66 84 H52"/>
+        <path d="M60 60 H78"/>
+        <path d="M14 34 H30"/>
+        <path d="M10 58 H28"/>
+        <path d="M16 80 H32"/>
+      </g>
+    </symbol>
+    <symbol id="i-card" viewBox="0 0 24 18">
+      <rect x="1.5" y="1.5" width="21" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/>
+      <path d="M5 7h14M5 11.5h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-pig" viewBox="0 0 24 18">
+      <path d="M4 9c0-3.3 3.6-5.5 8-5.5 3 0 5.3 1 6.6 2.6L21 5v4l-1.5.7c-.3 1.2-1 2.2-2 3V16h-3v-1.6c-.8.2-1.6.3-2.5.3s-1.7-.1-2.5-.3V16h-3v-3.4C5 11.6 4 10.4 4 9z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+      <path d="M1.5 8.5 4 9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+      <circle cx="16" cy="7.8" r="1" fill="currentColor"/>
+    </symbol>
+    <symbol id="i-atm" viewBox="0 0 30 36">
+      <rect x="2" y="2" width="22" height="30" rx="2" fill="none" stroke="currentColor" stroke-width="2"/>
+      <rect x="6" y="6" width="5" height="4" fill="currentColor"/>
+      <path d="M14 22 l3 -4 l2 8 l4 -2 l2 4 l-6 6 h-6z" fill="#fff" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-back" viewBox="0 0 20 20"><path d="M13 3 6 10l7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-down" viewBox="0 0 14 14"><path d="M3 5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 12 12"><rect x="2" y="5" width="8" height="6" rx="1" fill="currentColor"/><path d="M4 5V3.5a2 2 0 0 1 4 0V5" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
+    <symbol id="i-bill" viewBox="0 0 12 12"><rect x="1" y="3" width="10" height="6" rx="1" fill="currentColor"/></symbol>
+  </defs>
+</svg>
+
+  <div class="screen" id="screen">
+
+    <!-- Splash -->
+    <button class="view on" id="v-splash" type="button" aria-label="Open Buckme">
+      <svg><use href="#logo"/></svg>
+      <span class="wordmark">buckme</span>
+    </button>
+
+    <!-- Home -->
+    <section class="view" id="v-home" aria-label="Home">
+      <div class="bar">
+        <button class="homelink" type="button" id="homebtn" aria-label="Home"><svg class="mini-logo"><use href="#logo"/></svg></button>
+        <div class="avatars" aria-label="Jason and Lucia"><span class="av-j">J</span><span class="av-l">L</span></div>
+      </div>
+      <div class="scroll">
+        <button class="bcard" type="button" data-go="checking" aria-label="Open Checking Account">
+          <svg class="ghost"><use href="#logo"/></svg><span class="pat"></span>
+          <span class="mark">buckme</span>
+          <span class="amt" data-bind="checking">$1,100</span>
+          <span class="pill"><svg><use href="#i-card"/></svg>Checking Account</span>
+        </button>
+
+        <button class="scard" type="button" data-go="amount-save" aria-label="Add to Family Savings">
+          <span class="art" id="mascot"></span>
+          <span class="samt" data-bind="savings">$600</span>
+          <span class="prog"><b id="prog-home"></b></span>
+          <span class="next" id="next-goal">$4,400 to next goal</span>
+          <span class="pill"><svg><use href="#i-pig"/></svg>Family Savings</span>
+        </button>
+
+        <button class="acard" type="button" data-go="atm">
+          <svg><use href="#i-atm"/></svg>
+          <span><strong>ATMs</strong><small>Deposit cash or withdraw at any Buckme ATM</small></span>
+        </button>
+        <p class="note">Fan-made replica of the Buckme app from GTA VI. Not affiliated with Rockstar Games. No real money.</p>
+      </div>
+    </section>
+
+    <!-- Checking Account -->
+    <section class="view" id="v-checking" aria-label="Checking Account">
+      <div class="bar"><button class="back" type="button" aria-label="Back"><svg><use href="#i-back"/></svg></button><h1>Checking Account</h1></div>
+      <div class="scroll">
+        <div class="bcard">
+          <svg class="ghost"><use href="#logo"/></svg><span class="pat"></span>
+          <span class="mark">buckme</span>
+          <span class="amt" data-bind="checking">$1,100</span>
+          <span class="pill"><svg><use href="#i-card"/></svg>Limit $15K</span>
+        </div>
+      </div>
+      <div class="sheet">
+        <span class="grab"></span>
+        <button class="btn primary" type="button" data-go="contacts">Pay Someone</button>
+        <button class="btn" type="button" data-go="amount-save">Buck Yourself</button>
+        <button class="btn" type="button" data-go="tx">View Transactions</button>
+      </div>
+    </section>
+
+    <!-- Amount -->
+    <section class="view" id="v-amount" aria-label="Amount">
+      <div class="bar"><button class="back" type="button" aria-label="Back"><svg><use href="#i-back"/></svg></button><h1>Amount</h1></div>
+      <div class="scroll">
+        <label class="bigamt" for="amt"><span>$</span><input id="amt" type="number" inputmode="numeric" min="1" step="1" value="100" aria-label="Amount in dollars"></label>
+        <div class="accts" id="accts"></div>
+        <p class="toast" id="amt-msg" role="status"></p>
+      </div>
+      <div class="sheet">
+        <span class="grab"></span>
+        <button class="btn primary" type="button" id="confirm">Buck Yourself</button>
+        <button class="btn" type="button" data-back>Cancel</button>
+      </div>
+    </section>
+
+    <!-- Contacts -->
+    <section class="view" id="v-contacts" aria-label="Pay Someone">
+      <div class="bar"><button class="back" type="button" aria-label="Back"><svg><use href="#i-back"/></svg></button><h1>Pay Someone</h1></div>
+      <div class="scroll" id="contacts"></div>
+    </section>
+
+    <!-- Transactions -->
+    <section class="view" id="v-tx" aria-label="Transactions">
+      <div class="bar"><button class="back" type="button" aria-label="Back"><svg><use href="#i-back"/></svg></button><h1>Transactions</h1></div>
+      <div class="scroll" id="txlist"></div>
+    </section>
+
+    <!-- ATM -->
+    <section class="view" id="v-atm" aria-label="ATM">
+      <div class="bar"><button class="back" type="button" aria-label="Back"><svg><use href="#i-back"/></svg></button><h1>ATM</h1></div>
+      <div class="scroll">
+        <div class="bcard">
+          <svg class="ghost"><use href="#logo"/></svg><span class="pat"></span>
+          <span class="mark">buckme</span>
+          <span class="amt" data-bind="cash">$2,098</span>
+          <span class="pill"><svg><use href="#i-card"/></svg>Cash on hand</span>
+        </div>
+        <div class="row"><span class="who" style="background:var(--brand)">1</span><span class="meta"><strong>Ocean Drive, Vice Beach</strong><small>0.1 mi</small></span></div>
+        <div class="row"><span class="who" style="background:var(--brand)">2</span><span class="meta"><strong>Buckme Tower, Downtown</strong><small>0.3 mi</small></span></div>
+        <div class="row"><span class="who" style="background:var(--brand)">3</span><span class="meta"><strong>Port Gellhorn, Pier 4</strong><small>1.1 mi</small></span></div>
+        <p class="toast" id="atm-msg" role="status"></p>
+      </div>
+      <div class="sheet">
+        <span class="grab"></span>
+        <button class="btn primary" type="button" id="dep">Deposit All Cash</button>
+        <button class="btn" type="button" id="wit">Withdraw $500</button>
+      </div>
+    </section>
+
+  </div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var S = { checking: 1100, savings: 600, cash: 2098, goal: 5000, tx: [
+    { t: "Payment from Cal", s: "Yesterday", v: 250 },
+    { t: "Gas — Lazy Gator", s: "Mon", v: -42 },
+    { t: "Buck Yourself → Family Savings", s: "Sun", v: -100 }
+  ] };
+  var contacts = [
+    { n: "Lucia", c: "#c2467e" }, { n: "Cal", c: "#4f7bd8" }, { n: "Boobie", c: "#d38a2e" },
+    { n: "Dre'Quan", c: "#2f9e7a" }, { n: "Brian", c: "#7c6a52" }
+  ];
+  var fmt = function (v) { return "$" + Math.round(v).toLocaleString("en-US"); };
+  var stack = ["splash"], mode = { kind: "save", dir: "in", to: null };
+
+  function mascot(level) {
+    // level: 0 empty (sad), 1 some, 2 goal reached
+    var eyes = level === 0
+      ? '<path d="M60 50q6 4 12 0M78 50q6 4 12 0" stroke="#3a3540" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M68 52v8" stroke="#8fd0ff" stroke-width="3" stroke-linecap="round"/>'
+      : level === 1
+      ? '<path d="M60 50h12M78 50h12" stroke="#3a3540" stroke-width="3.4" stroke-linecap="round"/>'
+      : '<circle cx="66" cy="50" r="4" fill="#3a3540"/><circle cx="84" cy="50" r="4" fill="#3a3540"/>';
+    var mouth = level === 2 ? '<path d="M66 66q10 9 20 0" stroke="#3a3540" stroke-width="3" fill="none" stroke-linecap="round"/>'
+      : level === 1 ? '<path d="M70 68h12" stroke="#3a3540" stroke-width="3" stroke-linecap="round"/>'
+      : '<path d="M68 72q8 -7 16 0" stroke="#3a3540" stroke-width="3" fill="none" stroke-linecap="round"/><rect x="71" y="66" width="6" height="5" rx="1" fill="#c43a6a"/>';
+    return '<svg viewBox="0 0 120 120" aria-hidden="true">' +
+      '<ellipse cx="62" cy="108" rx="34" ry="5" fill="#8f8c96" opacity=".6"/>' +
+      '<circle cx="60" cy="60" r="42" fill="#7a3fe0"/>' +
+      '<circle cx="66" cy="60" r="40" fill="#eeedf2" stroke="#cbc8d3" stroke-width="2"/>' +
+      '<path d="M44 22v62" stroke="#7a3fe0" stroke-width="12" stroke-linecap="round"/>' +
+      '<path d="M48 36l8 4M48 44l8-2M50 40l6 0" stroke="#6b6775" stroke-width="2" stroke-linecap="round"/>' +
+      '<circle cx="50" cy="16" r="2.4" fill="#2a2730"/><circle cx="78" cy="22" r="2.4" fill="#2a2730"/>' +
+      eyes + mouth + '</svg>';
+  }
+
+  function render() {
+    document.querySelectorAll("[data-bind]").forEach(function (el) { el.textContent = fmt(S[el.getAttribute("data-bind")]); });
+    var pct = Math.min(100, S.savings / S.goal * 100);
+    $("prog-home").style.width = pct + "%";
+    var left = S.goal - S.savings;
+    $("next-goal").textContent = left > 0 ? fmt(left) + " to next goal" : "Goal reached!";
+    $("mascot").innerHTML = mascot(S.savings <= 0 ? 0 : left > 0 ? 1 : 2);
+    $("txlist").innerHTML = S.tx.length ? S.tx.map(function (x) {
+      return '<div class="row"><span class="meta"><strong>' + x.t + '</strong><small>' + x.s + '</small></span><span class="val ' + (x.v > 0 ? "in" : "out") + '">' + (x.v > 0 ? "+" : "−") + fmt(Math.abs(x.v)) + '</span></div>';
+    }).join("") : '<p class="empty">No transactions yet</p>';
+    if (current() === "amount") renderAmount();
+  }
+
+  function amount() { var a = Math.floor(Number($("amt").value)); return a > 0 ? a : 0; }
+
+  function renderAmount() {
+    var a = amount(), html, ok = true, msg = "";
+    if (mode.kind === "save") {
+      var fromC = mode.dir === "in";
+      var c = S.checking + (fromC ? -a : a), s = S.savings + (fromC ? a : -a);
+      if (c < 0 || s < 0) { ok = false; msg = "Not enough money in " + (fromC ? "Checking Account" : "Family Savings") + "."; }
+      var pct = Math.max(0, Math.min(100, s / S.goal * 100));
+      var rowC = '<div class="acct"><span class="ic card"><svg><use href="#logo"/></svg></span><p>Checking Account<b>' + fmt(Math.max(0, c)) + '</b></p></div>';
+      var rowS = '<div class="acct"><span class="ic save"><svg><use href="#i-pig"/></svg></span><p>Family Savings<b>' + fmt(Math.max(0, s)) + '</b><small>Goal $' + (S.goal / 1000) + 'K</small><span class="prog" style="display:block"><b style="width:' + pct + '%"></b></span></p></div>';
+      html = (fromC ? rowC + '<hr>' + rowS : rowS + '<hr>' + rowC) +
+        '<button class="swap" type="button" id="swap" aria-label="Switch direction"><svg><use href="#i-down"/></svg></button>';
+      $("confirm").textContent = "Buck Yourself";
+    } else {
+      var after = S.checking - a;
+      if (after < 0) { ok = false; msg = "Not enough money in Checking Account."; }
+      if (a > 15000) { ok = false; msg = "Over your $15K limit."; }
+      var ct = mode.to;
+      html = '<div class="acct"><span class="ic card"><svg><use href="#logo"/></svg></span><p>Checking Account<b>' + fmt(Math.max(0, after)) + '</b></p></div><hr>' +
+        '<div class="acct"><span class="ic" style="background:' + ct.c + ';color:#fff;border-radius:50%;width:30px;height:30px;font-weight:800">' + ct.n[0] + '</span><p>To ' + ct.n + '<b>+' + fmt(a) + '</b></p></div>';
+      $("confirm").textContent = "Pay " + ct.n;
+    }
+    if (a === 0) { ok = false; msg = "Enter an amount."; }
+    $("accts").innerHTML = html;
+    $("amt-msg").textContent = msg;
+    $("confirm").disabled = !ok;
+    var sw = $("swap"); if (sw) sw.onclick = function () { mode.dir = mode.dir === "in" ? "out" : "in"; renderAmount(); };
+  }
+
+  function current() { return stack[stack.length - 1]; }
+  function show(name) {
+    document.querySelectorAll(".view").forEach(function (v) { v.classList.toggle("on", v.id === "v-" + name); });
+    if (name === "amount") renderAmount();
+  }
+  function go(name) {
+    if (name === "amount-save") { mode = { kind: "save", dir: "in" }; name = "amount"; $("amt").value = 100; }
+    stack.push(name); show(name);
+  }
+  function back() { if (stack.length > 2) { stack.pop(); show(current()); } }
+  function home() { stack = ["splash", "home"]; show("home"); }
+
+  $("v-splash").addEventListener("click", function () { stack = ["splash", "home"]; show("home"); });
+  setTimeout(function () { if (current() === "splash") { stack = ["splash", "home"]; show("home"); } }, 1600);
+  $("homebtn").addEventListener("click", home);
+  document.addEventListener("click", function (e) {
+    var g = e.target.closest("[data-go]"); if (g) { go(g.getAttribute("data-go")); return; }
+    if (e.target.closest(".back") || e.target.closest("[data-back]")) back();
+  });
+
+  $("contacts").innerHTML = contacts.map(function (c, i) {
+    return '<button class="row" type="button" data-pay="' + i + '"><span class="who" style="background:' + c.c + '">' + c.n[0] + '</span><span class="meta"><strong>' + c.n + '</strong><small>@' + c.n.toLowerCase().replace("'", "") + '</small></span></button>';
+  }).join("");
+  $("contacts").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-pay]"); if (!b) return;
+    mode = { kind: "pay", to: contacts[+b.getAttribute("data-pay")] }; $("amt").value = 100;
+    stack.push("amount"); show("amount");
+  });
+
+  $("amt").addEventListener("input", renderAmount);
+
+  $("confirm").addEventListener("click", function () {
+    var a = amount(); if (!a) return;
+    if (mode.kind === "save") {
+      if (mode.dir === "in") { S.checking -= a; S.savings += a; S.tx.unshift({ t: "Buck Yourself → Family Savings", s: "Just now", v: -a }); }
+      else { S.savings -= a; S.checking += a; S.tx.unshift({ t: "Family Savings → Checking", s: "Just now", v: a }); }
+    } else {
+      S.checking -= a; S.tx.unshift({ t: "Paid " + mode.to.n, s: "Just now", v: -a });
+    }
+    home(); render();
+  });
+
+  $("dep").addEventListener("click", function () {
+    if (S.cash <= 0) { $("atm-msg").textContent = "No cash on hand to deposit."; return; }
+    S.tx.unshift({ t: "ATM deposit", s: "Just now", v: S.cash }); S.checking += S.cash; S.cash = 0;
+    $("atm-msg").textContent = "Cash deposited."; render();
+  });
+  $("wit").addEventListener("click", function () {
+    if (S.checking < 500) { $("atm-msg").textContent = "Not enough money in Checking Account."; return; }
+    S.checking -= 500; S.cash += 500; S.tx.unshift({ t: "ATM withdrawal", s: "Just now", v: -500 });
+    $("atm-msg").textContent = "Withdrew $500."; render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
